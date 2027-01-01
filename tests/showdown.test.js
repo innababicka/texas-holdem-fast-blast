@@ -101,7 +101,7 @@ test('Only the winning cards rise at showdown. Chip stacks and card anchors stay
   }
 })
 
-test('The original card lift holds for payout and resets on the next hand without delaying play', () => {
+test('The all-in intro keeps the same settled table as the winner screen until the next deal', () => {
   const m = new Match(seats, new Table({button:0,shuffle:winnerOnButton}))
   m.start(0)
   m.tick(m.end)
@@ -121,6 +121,13 @@ test('The original card lift holds for payout and resets on the next hand withou
   m.tick(m.until)
   assert.equal(m.phase,'award')
   assert.deepEqual(cards(0),reveal)
+  const scene = layout(390,844)
+  const paid = pieces(m,scene,m.since,true)
+  m.tick(m.until)
+  assert.equal(m.phase,'forced-intro')
+  const intro = pieces(m,scene,m.since,false)
+  assert.deepEqual(intro,paid)
+  assert.deepEqual(intro,pieces({...m,phase:'final',cardsExposed:m.cardsExposed},scene,m.since,false))
   m.tick(m.until)
   assert.equal(m.phase,'deal')
   assert.ok(cards(0).every(p => !p.highlight && p.shade === 0))
@@ -185,6 +192,49 @@ test('Early winner gets the chips, the final board and credits with time to spar
   assert.equal(m.table.expired,false)
 })
 
+test('A winner on the last timed hand goes straight from payout to the three-second result and credits', () => {
+  const m = new Match(seats,new Table({button:0,shuffle:winnerOnButton}))
+  m.start(0)
+  play(m,shove)
+  m.tick(m.end)
+  for (const phase of ['buzzer','street','street','street','reveal','award','final']) {
+    assert.equal(m.phase,phase)
+    if (phase === 'final') assert.equal(m.until - m.since,3000)
+    m.tick(m.until)
+  }
+  assert.equal(m.phase,'credits')
+  assert.equal(m.forcedHands,0)
+  assert.equal(m.table.seats[0].stack,3000)
+})
+
+test('Time expiring during reveal or payout introduces the forced round exactly once', () => {
+  for (const at of ['reveal','award']) {
+    const m = new Match(seats,new Table({button:0,shuffle:winnerOnButton}))
+    m.start(0)
+    play(m,{type:'fold'})
+    play(m,{type:'fold'})
+    m.tick(m.until)
+    assert.equal(m.phase,'reveal')
+    if (at === 'award') m.tick(m.until)
+    m.tick(m.end)
+    if (at === 'reveal') {
+      assert.equal(m.phase,'award')
+      m.tick(m.until)
+    }
+    assert.equal(m.phase,'forced-intro')
+    assert.equal(m.table.number,1)
+    assert.equal(m.forcedHands,0)
+    assert.equal(m.until - m.since,2400)
+    assert.equal(m.decide(shove,m.until - 1),false)
+    assert.equal(m.phase,'forced-intro')
+    assert.equal(m.timeLeft(m.until),0)
+    m.tick(m.until)
+    assert.equal(m.phase,'deal')
+    assert.equal(m.forcedHands,1)
+    assert.equal(m.table.pot,3000)
+  }
+})
+
 test('Eliminated human can spectate the next ordinary heads-up deal without controls', () => {
   const passive = view => view.legal.call ? call : {type:'check'}
   const t = new Table({button:0,stacks:[20,1000,1980],
@@ -217,7 +267,7 @@ test('Zero closes human and bot turns, then the next deal commits every remainin
     m.tick(m.end)
     assert.equal(m.phase,'buzzer')
     assert.deepEqual(t.seats.map(s => s.paid),[20,20,20])
-    for (const phase of ['street','street','street','reveal','award','deal']) {
+    for (const phase of ['street','street','street','reveal','award','forced-intro','deal']) {
       m.tick(m.until)
       assert.equal(m.phase,phase)
       assert.equal(m.waiting,false)
@@ -243,9 +293,15 @@ test('At 120 seconds a pending choice expires and tied all-ins replay without us
   assert.equal(m.phase,'buzzer')
   assert.equal(m.table.pot,60)
   const pacing = []
+  let intros = 0
   for (let i=0; i<60 && m.phase!=='final'; i++) {
     assert.equal(m.waiting,false)
     assert.equal(m.table.actor,null)
+    if (m.phase === 'forced-intro') {
+      intros++
+      assert.equal(m.forcedHands,0)
+      assert.equal(m.until - m.since,2400)
+    }
     if (m.phase==='deal') {
       assert.equal(m.table.pot,3000)
       assert.equal(m.table.number,m.forcedHands+1)
@@ -261,6 +317,7 @@ test('At 120 seconds a pending choice expires and tied all-ins replay without us
     m.tick(m.until)
   }
   assert.equal(m.phase,'final')
+  assert.equal(intros,1)
   assert.equal(m.forcedHands,4)
   const interval = [
     ['deal',0,1400], ['all-in',0,900], ['street',3,1150], ['street',4,950],
@@ -305,7 +362,7 @@ test('Late frames cannot skip any street, all-in, payout or winner', () => {
   assert.equal(m.phase,'buzzer')
   const board = ['street','street','street','reveal','award']
   const allIn = ['deal','all-in',...board]
-  for (const phase of [...board,...allIn,...allIn,'final','credits']) {
+  for (const phase of [...board,'forced-intro',...allIn,...allIn,'final','credits']) {
     const late = m.until + 60000
     m.tick(late)
     assert.equal(m.phase,phase)

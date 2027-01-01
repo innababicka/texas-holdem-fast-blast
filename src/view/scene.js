@@ -36,9 +36,10 @@ export function pieces(match, geometry, now, reduced) {
   const list = []
   const place = seats.map(([x, y]) => [x * w, y * h])
   const center = [w * .5, h * (wide ? .42 : .449) - u * (narrow ? 0 : wide ? .03 : .065)]
-  const slot = t.result && ['award','final'].includes(phase)
+  const settled = phase === 'forced-intro' || phase === 'final'
+  const slot = t.result && (phase === 'award' || settled)
   const results = t.result
-  const flight = phase === 'award' ? clamp(age / 820) : Number(phase === 'final')
+  const flight = phase === 'award' ? clamp(age / 820) : Number(settled)
   const highlights = new Set(results?.pots.flatMap(p =>
     p.winners.flatMap(i => results.hands[i]?.cards ?? [])) ?? [])
   const deck = [w * .5, h * .30]

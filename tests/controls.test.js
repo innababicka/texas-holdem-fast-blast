@@ -15,13 +15,15 @@ test('All three languages cover the same actions, practice examples, rules and r
     for (const timing of TIMINGS) {
       const { minutes,turnSeconds } = timing
       const rules = words.guide.rules(timing)
-      assert.equal(rules.length,8)
+      assert.equal(rules.length,9)
       assert.ok(words.guide.start(minutes).includes(String(minutes)))
       assert.ok(words.guide.time(timing).includes(minutes + ' ' + words.menu.minute))
       assert.ok(words.guide.time(timing).includes(String(turnSeconds)))
       assert.ok(words.menu.perTurn(turnSeconds).includes(String(turnSeconds)))
       assert.ok(rules[4].includes(String(turnSeconds)))
       assert.ok(rules[6].includes(String(minutes)))
+      assert.ok(rules[7].includes({en:'Forced All-In',uk:'Примусовий All-In',cs:'Povinný all-in'}[lang]))
+      assert.ok(words.play.timeUp && words.play.forcedTitle && words.play.forcedCaption)
       for (const word of ['Fold','Call','Check','Bet','Raise','All-in'])
         assert.ok(rules.join(' ').includes(word))
     }

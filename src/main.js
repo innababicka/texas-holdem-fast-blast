@@ -348,6 +348,7 @@ function submit(action) {
 
 function actionText(t, s, i) {
   const words = tableText()
+  if (match.phase === 'forced-intro') return ''
   if (!s.hole.length) return !i ? text().watching : words.out
   if (s.folded) return 'Fold'
   if (t.result) {
@@ -436,17 +437,24 @@ function message(t, phase) {
 function status(t,phase,relabel = false) {
   const words = text()
   const table = tableText()
+  const intro = phase === 'forced-intro'
+  $('forced-intro').hidden = !intro
+  $('info').hidden = intro
+  if (intro) {
+    $('forced-intro').querySelector('h2').innerHTML = words.forcedTitle
+    $('forced-intro').querySelector('p').textContent = words.forcedCaption
+  }
   $('hand-no').textContent = table.hand + ' ' + t.number
   $('pot-label').textContent = match.pools.pots.length > 1 ? table.main : table.pot
   $('side').textContent = match.pools.pots.length > 1 ? table.side + ' ' + format(match.pools.pots[1].amount) : ''
-  $('level').textContent = t.forced ? ('All-in ' + match.forcedHands) : t.expired ? words.reveal :
+  $('level').textContent = intro ? words.timeUp : t.forced ? ('All-in ' + match.forcedHands) : t.expired ? words.reveal :
     t.result?.showdown ? words.reveal : table.streets[t.street]
   // Keep the action row in place while the player is still in the betting.
   // Inactive controls never queue decisions for a later turn.
   const hero = t.seats[0]
   const pending = !match.waiting && !hero.folded && hero.stack > 0 &&
     !t.result && !t.expired && !t.openCards && t.live.length > 1
-  const info = match.waiting ? '' : message(t,phase)
+  const info = match.waiting || intro ? '' : message(t,phase)
   if (!relabel || !match.waiting) actions.show(match.waiting ? wagerView(t) : null, pending ? info : '')
   $('message').lang = lang
   $('message').hidden = match.waiting || pending
@@ -469,7 +477,7 @@ function refresh() {
   }
   showSeats()
   $('clock').classList.toggle('automatic', t.expired)
-  $('pot').hidden = ['award', 'final'].includes(phase)
+  $('pot').hidden = ['award', 'forced-intro', 'final'].includes(phase)
   const { pots } = match.pools
   $('pot').classList.toggle('split', pots.length > 1)
   $('pot-amount').textContent = format(pots[0]?.amount ?? 0)
@@ -478,7 +486,7 @@ function refresh() {
   status(t,phase)
   // Postpone the hint and screen reader announcement until the fronts are up.
   $('hand-hint').hidden = true
-  if (phase === 'deal') $('visible-cards').textContent = ''
+  if (phase === 'deal' || phase === 'forced-intro') $('visible-cards').textContent = ''
 }
 
 function describeCards(t) {
@@ -510,7 +518,7 @@ function loop() {
     return
   }
   const seconds = Math.ceil(match.timeLeft(at) / 1000)
-  const label = match.table.expired ? text().final : String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
+  const label = match.table.forced ? text().final : String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
   if ($('time').textContent !== label) $('time').textContent = label
   $('clock').classList.toggle('last-seconds', seconds <= 10 && seconds > 0)
   if (match.waiting) {
@@ -523,6 +531,12 @@ function loop() {
     if (node.textContent !== caption) node.textContent = caption
   }
   renderer.draw(match, at, root.dataset.room === 'vegas')
+  if (match.phase === 'forced-intro') {
+    // Use the match clock so opening the rules also pauses the fade.
+    const p = renderer.motion.matches ? 1 : Math.min(1, (at - match.since) / 240, (match.until - at) / 280)
+    $('forced-intro').style.setProperty('--intro-fade', p * p * (3 - 2 * p))
+    return
+  }
   if ($('hand-hint').hidden && (!renderer.animating ||
     (match.phase === 'action' && !match.table.openCards) || match.phase === 'award')) {
     describeCards(match.table)
