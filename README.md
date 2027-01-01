@@ -2,4 +2,4 @@
 
 https://innababicka.github.io/texas-holdem-fast-blast/
 
-Astra 6.3
+By Inna Babicka · Astra 6.3

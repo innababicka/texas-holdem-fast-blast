@@ -1,4 +1,5 @@
 import { Match } from './poker/match.js'
+import { STACK } from './poker/table.js'
 import { cardLabel, evaluate } from './poker/cards.js'
 import { strategies, Observer } from './bots/index.js'
 import { ready, printCard } from './view/print.js'
@@ -8,11 +9,11 @@ import { creditsPlayer } from './view/credits.js'
 import movie from '../assets/video/credits.mp4'
 import { renderEmblems } from './view/emblems.js'
 import { guide } from './view/guide.js'
-import { copy } from './view/languages.js'
+import { copy, formatChips } from './view/languages.js'
 import { languagePicker } from './view/language-picker.js'
 import { durationPicker } from './view/duration.js'
 import { buttonMotion } from './view/motion.js'
-import { allInLabel, bettingControls, wagerView } from './view/betting.js'
+import { allInLabel, bettingControls, potFits, wagerView } from './view/betting.js'
 import { icon } from './view/icons.js'
 import claude from '../assets/marks/claudecode.svg'
 import codex from '../assets/marks/codex.svg'
@@ -27,7 +28,6 @@ const identities = [
 const $ = id => document.getElementById(id)
 const root = document.documentElement
 const defaultRoom = root.dataset.room
-const format = value => value.toLocaleString('en-US')
 const sound = new Sound()
 const video = $('credits-video')
 video.src = URL.createObjectURL(new Blob([movie], { type:'video/mp4' }))
@@ -47,6 +47,7 @@ try {
   $('hints').checked = localStorage.getItem(hintsKey) !== 'off'
 } catch { /* Local files and private browsing may restrict storage. */ }
 const language = () => lang
+const format = value => formatChips(value, lang)
 const text = () => copy[lang].play
 const tableText = () => copy[lang].table
 const ranking = hand => copy[lang].guide.ranks[9 - hand.category]
@@ -90,6 +91,7 @@ function localize() {
   peekLanguage.update(menu,lang)
   duration.update(menu)
   for (const key of ['players','chips','pick']) $(key+'-label').textContent = menu[key]
+  $('chips-count').textContent = format(STACK)
   $('play').querySelector('span').textContent = menu.play
   $('location').querySelector('small').textContent = menu.view
   $('rules').querySelector('span').textContent = guide.title
@@ -217,6 +219,21 @@ function setup() {
 function watchViewport() {
   let resizeFrame
   const viewport = window.visualViewport
+  const pot = $('pot'), panel = $('raise-panel'), header = document.querySelector('header')
+  const fitBet = () => {
+    if (!panel.hidden && viewport && root.classList.contains('keyboard')) {
+      // Keep the header unless the keyboard leaves room only for the bet.
+      const top = Math.max(viewport.offsetTop, header.getBoundingClientRect().bottom) + 6
+      const tight = top + panel.offsetHeight + 6 > viewport.offsetTop + viewport.height
+      panel.classList.toggle('tight', tight)
+      panel.style.setProperty('--bet-top', (tight ? viewport.offsetTop + 6 : top) + 'px')
+    }
+    pot.classList.toggle('covered', !panel.hidden && !pot.hidden &&
+      !potFits(pot.getBoundingClientRect(), panel.getBoundingClientRect()))
+  }
+  const betObserver = new ResizeObserver(fitBet)
+  betObserver.observe(panel)
+  betObserver.observe(pot)
   const update = () => {
     cancelAnimationFrame(resizeFrame)
     resizeFrame = requestAnimationFrame(() => {
@@ -229,12 +246,14 @@ function watchViewport() {
         root.style.setProperty('--visible-area', viewport.height + 'px')
       }
       if (root.dataset.screen !== 'game' || !renderer) return
+      if (actions.choosing) fitBet()
       const stage = $('stage')
       const { w,h } = renderer.geometry
       if (stage.clientWidth && stage.clientHeight && (w !== stage.clientWidth || h !== stage.clientHeight)) {
         renderer.resize()
         placeChips()
-        if (match && pausedAt !== null && !document.hidden)
+        // Resizing clears both canvases. Redraw before the browser paints.
+        if (match && !document.hidden)
           renderer.draw(match,now(),root.dataset.room === 'vegas')
       }
     })
@@ -260,7 +279,7 @@ function showHand(chips) {
   const current = match.waiting ? t.legal() : null
   const words = text()
   const context = current ?
-    (current.call ? words.match + (current.call === hero.stack ? allInLabel(current.call) : 'Call ' + format(current.call)) + '.' :
+    (current.call ? words.match + (current.call === hero.stack ? allInLabel(current.call,lang) : 'Call ' + format(current.call)) + '.' :
       words.check) + (current.canRaise ? ' ' + words.size : '') :
     (hero.folded ? words.folded : words.wait)
   $('peek').lang = lang
@@ -358,7 +377,7 @@ function actionText(t, s, i) {
   if (t.actor === i && match.phase === 'think') return i ? words.thinking : text().turn
   if (match.pools.refunds[i]) return words.returned + ' ' + format(match.pools.refunds[i])
   if (s.action === 'Check') return 'Check'
-  if (!s.stack) return allInLabel(s.allInAmount)
+  if (!s.stack) return allInLabel(s.allInAmount,lang)
   const label = { 'Small blind':'SB', 'Big blind':'BB' }[s.action] ?? s.action
   return s.round ? label + ' ' + format(s.round) : label
 }
@@ -445,8 +464,10 @@ function status(t,phase,relabel = false) {
     $('forced-intro').querySelector('p').textContent = words.forcedCaption
   }
   $('hand-no').textContent = table.hand + ' ' + t.number
-  $('pot-label').textContent = match.pools.pots.length > 1 ? table.main : table.pot
-  $('side').textContent = match.pools.pots.length > 1 ? table.side + ' ' + format(match.pools.pots[1].amount) : ''
+  const { pots } = match.pools
+  $('pot-label').textContent = pots.length > 1 ? table.main : table.pot
+  $('pot-amount').textContent = format(pots[0]?.amount ?? 0)
+  $('side').textContent = pots.length > 1 ? table.side + ' ' + format(pots[1].amount) : ''
   $('level').textContent = intro ? words.timeUp : t.forced ? ('All-in ' + match.forcedHands) : t.expired ? words.reveal :
     t.result?.showdown ? words.reveal : table.streets[t.street]
   // Keep the action row in place while the player is still in the betting.
@@ -478,9 +499,7 @@ function refresh() {
   showSeats()
   $('clock').classList.toggle('automatic', t.expired)
   $('pot').hidden = ['award', 'forced-intro', 'final'].includes(phase)
-  const { pots } = match.pools
-  $('pot').classList.toggle('split', pots.length > 1)
-  $('pot-amount').textContent = format(pots[0]?.amount ?? 0)
+  $('pot').classList.toggle('split', match.pools.pots.length > 1)
   $('result').hidden = phase !== 'final'
   if (phase === 'final') showSummary(t)
   status(t,phase)

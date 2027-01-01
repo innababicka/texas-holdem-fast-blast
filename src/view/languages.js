@@ -2,6 +2,9 @@ import { handNames } from '../poker/cards.js'
 
 const handCount = new Intl.PluralRules('uk')
 const handForms = { one:'роздача', few:'роздачі', many:'роздач' }
+const chipFormats = Object.fromEntries(['en','uk','cs'].map(lang =>
+  [lang, new Intl.NumberFormat(lang, { useGrouping:'always' })]))
+export const formatChips = (amount, lang = 'en') => chipFormats[lang].format(amount)
 
 // Keep the poker verbs on the buttons identical to the ones in the guide.
 // Only static, local rules and instructions contain markup.
@@ -38,7 +41,7 @@ export const copy = {
       choosing:'Зміни суму кнопками +10, +50 або повзунком. Натисни кнопку із сумою ставки.',
       fold:'Fold скидає карти. Ті 10 фішок, що вже в банку, залишаються там. Спробуй іншу дію.',
       call:'Call додає 10 фішок до твоїх 10. Разом 20, як у суперника. Тепер спробуй Raise.',
-      raise:(to,paid,left) => `Твоя ставка ${to}. У банку вже було ${paid}, тому зі стосу додано ${to-paid}. Залишилося ${left}.`,
+      raise:(to,paid,left) => `Твоя ставка ${formatChips(to,'uk')}. У банку вже було ${paid}, тому зі стосу додано ${to-paid}. Залишилося ${left}.`,
       rulesTitle:'Правила',
       rules:({ minutes, turnSeconds:turn }) => [
         'У кожного по 1 000 віртуальних фішок. Щоб перемогти, збери всі 3 000. За двох суперників грає комп’ютер.',
@@ -123,7 +126,7 @@ export const copy = {
       choosing:'Změň částku tlačítky +10, +50 nebo posuvníkem. Sázku potvrď tlačítkem s částkou.',
       fold:'Tlačítkem Fold zahodíš karty. Vsazených 10 žetonů zůstane v potu. Zkus jinou možnost.',
       call:'Tlačítkem Call přidáš ke svým 10 žetonům dalších 10. Teď máš vsazeno 20 jako soupeř. Zkus Raise.',
-      raise:(to,paid,left) => `Sázka je ${to}. V potu už bylo ${paid} tvých žetonů, takže doplácíš ${to-paid}. Zbývá ti ${left}.`,
+      raise:(to,paid,left) => `Sázka je ${formatChips(to,'cs')}. V potu už bylo ${paid} tvých žetonů, takže doplácíš ${to-paid}. Zbývá ti ${left}.`,
       rulesTitle:'Pravidla',
       rules:({ minutes, turnSeconds:turn }) => [
         'Každý hráč začíná s 1 000 virtuálními žetony. Vyhraješ, když získáš všech 3 000. Oba soupeře ovládá počítač.',
@@ -208,7 +211,7 @@ export const copy = {
       choosing:'Use +10, +50 or the slider. Confirm with the button below.',
       fold:'Fold gives up the hand. The 10 already in the pot stay there. Try another action.',
       call:'Call adds 10 to your 10, matching the bet of 20. Try Raise next.',
-      raise:(to,paid,left) => `Your bet is ${to}. You added ${to-paid}, since ${paid} was already in. You have ${left} left.`,
+      raise:(to,paid,left) => `Your bet is ${formatChips(to,'en')}. You added ${to-paid}, since ${paid} was already in. You have ${left} left.`,
       rulesTitle:'Rules',
       rules:({ minutes, turnSeconds:turn }) => [
         'Each player starts with 1,000 virtual chips. Win all 3,000. Two computer opponents play on this device.',

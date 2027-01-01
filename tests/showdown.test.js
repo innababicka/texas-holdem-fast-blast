@@ -224,7 +224,7 @@ test('Time expiring during reveal or payout introduces the forced round exactly 
     assert.equal(m.phase,'forced-intro')
     assert.equal(m.table.number,1)
     assert.equal(m.forcedHands,0)
-    assert.equal(m.until - m.since,2400)
+    assert.equal(m.until - m.since,3000)
     assert.equal(m.decide(shove,m.until - 1),false)
     assert.equal(m.phase,'forced-intro')
     assert.equal(m.timeLeft(m.until),0)
@@ -300,7 +300,7 @@ test('At 120 seconds a pending choice expires and tied all-ins replay without us
     if (m.phase === 'forced-intro') {
       intros++
       assert.equal(m.forcedHands,0)
-      assert.equal(m.until - m.since,2400)
+      assert.equal(m.until - m.since,3000)
     }
     if (m.phase==='deal') {
       assert.equal(m.table.pot,3000)

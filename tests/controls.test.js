@@ -2,8 +2,21 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Table } from '../src/poker/table.js'
 import { Match, LIMIT, TURN, TIMINGS } from '../src/poker/match.js'
-import { allInLabel, demoFree, demoWager, labels, preset, target, wagerLabel, wagerView } from '../src/view/betting.js'
-import { copy } from '../src/view/languages.js'
+import { allInLabel, demoFree, demoWager, labels, potFits, preset, target, wagerLabel, wagerView } from '../src/view/betting.js'
+import { copy, formatChips } from '../src/view/languages.js'
+
+test('Chip amounts follow the selected language across the lobby, table and bets', () => {
+  for (const lang of ['en','uk','cs']) {
+    const amount = lang === 'en' ? '1,000' : '1\u00a0000'
+    assert.equal(formatChips(1000,lang),amount)
+    assert.ok(copy[lang].menu.chips.startsWith(amount.replace('\u00a0',' ')))
+    assert.ok(copy[lang].guide.raise(1000,10,0).includes(amount))
+    assert.equal(labels({ call:1000, stack:1200 },lang).call[0],'Call ' + amount)
+    assert.equal(labels({ call:1000, stack:1000 },lang).call[0],'All-in ' + amount)
+    assert.equal(wagerLabel({ bet:20, max:1200 },1000,lang),'Raise to ' + amount)
+    assert.equal(wagerLabel({ stack:1000, max:1020 },1020,lang),'All-in ' + amount)
+  }
+})
 
 test('All three languages cover the same actions, practice examples, rules and rankings', () => {
   assert.deepEqual(Object.keys(copy).sort(),['cs','en','uk'])
@@ -67,6 +80,18 @@ test('A 2, 4 or 6 minute clock gives the human 15, 20 or 25 seconds without dela
     ai.tick(ai.until)
     assert.equal(ai.until-ai.since,2025)
   }
+})
+
+test('The pot badge clears the bet panel on either side or above and below it', () => {
+  const badge = {left:265, right:335, top:320, bottom:352}
+  const panel = {left:104, right:496, top:96, bottom:334}
+  assert.equal(potFits(badge,panel),false)
+  assert.equal(potFits(badge,{...panel,bottom:400}),false)
+  assert.equal(potFits(badge,{...panel,bottom:318}),false)
+  assert.equal(potFits(badge,{...panel,bottom:312}),true)
+  assert.equal(potFits(badge,{...panel,top:360,bottom:598}),true)
+  assert.equal(potFits(badge,{...panel,left:343}),true)
+  assert.equal(potFits(badge,{...panel,right:257}),true)
 })
 
 test('Free practice matches a checked flop with three players and 60 in the pot', () => {

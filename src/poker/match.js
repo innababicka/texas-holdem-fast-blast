@@ -14,7 +14,7 @@ export const CARD_FLIGHT = 425
 // Keep the full dealing and flip animations. With about 400 ms to see
 // each settled street, a repeated all-in takes 8.2–8.5 s plus any side pot.
 const FINISH = {
-  buzzer:1500, intro:2400, flip:900, streets:[1150, 950, 1000],
+  buzzer:1500, intro:3000, flip:900, streets:[1150, 950, 1000],
   showdown:2000, award:1100, sidePots:2000
 }
 

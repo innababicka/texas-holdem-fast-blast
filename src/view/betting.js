@@ -1,9 +1,8 @@
-import { copy } from './languages.js'
+import { copy, formatChips } from './languages.js'
 import { icon } from './icons.js'
 
 // The tutorial and table deliberately share the same controls. The view is
 // a snapshot of public amounts only. No chips move until the owner submits.
-const format = n => n.toLocaleString('en-US')
 export const demoWager = Object.freeze({
   paid:10, stack:990, bet:20, pot:30, call:10, min:40, max:1000, canRaise:true
 })
@@ -14,6 +13,14 @@ export const demoFree = Object.freeze({
 export function wagerView(table) {
   const { round:paid, stack } = table.seats[0]
   return { paid, stack, bet:table.bet, pot:table.pot, ...table.legal() }
+}
+
+// The panel already shows the pot. Keep the table badge only if it fits
+// clear of the panel and its shadow, including after a rotation.
+export function potFits(badge, panel) {
+  const gap = 8
+  return badge.right + gap <= panel.left || panel.right + gap <= badge.left ||
+    badge.bottom + gap <= panel.top || panel.bottom + gap <= badge.top
 }
 
 export function target(view, value) {
@@ -27,12 +34,12 @@ export function preset(view, key, current) {
   return target(view, to)
 }
 
-export const allInLabel = amount => 'All-in ' + format(amount)
+export const allInLabel = (amount,lang) => 'All-in ' + formatChips(amount,lang)
 
-export function wagerLabel(view, total) {
+export function wagerLabel(view, total, lang) {
   // The slider sets a street total. All-in always names the chips still in hand.
-  if (total === view.max) return allInLabel(view.stack)
-  return (view.bet ? 'Raise to ' : 'Bet ') + format(total)
+  if (total === view.max) return allInLabel(view.stack,lang)
+  return (view.bet ? 'Raise to ' : 'Bet ') + formatChips(total,lang)
 }
 
 export function labels(v, lang) {
@@ -40,7 +47,7 @@ export function labels(v, lang) {
   const all = v.call > 0 && v.call === v.stack
   return {
     fold:['Fold',text.fold],
-    call:v.call ? [all ? allInLabel(v.call) : 'Call ' + format(v.call), all ? text.all : text.call] :
+    call:v.call ? [all ? allInLabel(v.call,lang) : 'Call ' + formatChips(v.call,lang), all ? text.all : text.call] :
       ['Check',text.check],
     raise:[v.bet ? 'Raise' : 'Bet',!v.canRaise ? text.unavailable : v.bet ? text.raise : text.bet]
   }
@@ -83,9 +90,10 @@ export function bettingControls(host, { prefix='', submit, language, onToggle })
     const valid = !typing || (input.validity.valid && input.valueAsNumber === total)
     if (!typing) input.value = total
     slider.value = total
-    const text = copy[language()].bet
+    const lang = language(), text = copy[lang].bet
+    const format = value => formatChips(value,lang)
     confirm.disabled = !valid
-    confirm.textContent = wagerLabel(view,total)
+    confirm.textContent = wagerLabel(view,total,lang)
     const cost = total - view.paid
     host.querySelector('.wager-cost').textContent = valid ?
       text.cost(format(view.paid),format(cost),format(total)) : text.range(format(view.min),format(view.max))
@@ -122,7 +130,7 @@ export function bettingControls(host, { prefix='', submit, language, onToggle })
     get('fold').disabled = !view.call
     get('raise').disabled = !view.canRaise
     get('raise').setAttribute('aria-controls',panel.id)
-    const title = text.title + format(view.pot)
+    const title = text.title + formatChips(view.pot,lang)
     panel.querySelector('label').textContent = title
     panel.setAttribute('aria-label',title)
     timer?.setAttribute('aria-label',text.timer)
