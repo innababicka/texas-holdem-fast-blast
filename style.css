@@ -11,13 +11,14 @@
   --metal:linear-gradient(112deg,#bcbab9,#e4e2e0 22%,#ecebea 34%,#cbc9c7 64%,#e6e5e3 87%,#c2c0bf);
   --bevel:inset 0 1px #fffe, inset 0 -1px #807f80, inset 0 0 0 1px #ffffff42;
   --sweep:1.4s cubic-bezier(.33,.1,.4,.94);
-  --como:url(assets/como.webp); --vegas:url(assets/vegas.webp);
+  --vegas:url(assets/vegas.webp);
   --hair:1px solid #fff3; --scene:var(--vegas); --horizon:36%;
   --pad:clamp(24px,4.2vw,88px); --safe:max(18px,env(safe-area-inset-bottom));
   color:var(--text); background:var(--night); font-family:DM,Arial,sans-serif;
   -webkit-font-smoothing:antialiased; font-synthesis:none;
 }
-:root[data-room=como] {--scene:var(--como)}
+/* Keep Vegas underneath until the lake photo is ready to paint. */
+:root[data-room=como] {--scene:var(--como),var(--vegas)}
 * {box-sizing:border-box}
 [hidden] {display:none!important}
 body,h1,h2,h3,p {margin:0}
@@ -131,7 +132,7 @@ h1 em {font-weight:400;letter-spacing:-.028em}
   gap:13px;border-radius:50px;padding:8px 24px 8px 8px;background:#17181bac;
   text-align:left;white-space:nowrap;box-shadow:inset 0 1px #ffffff17,0 4px 14px #0001
 }
-#location .thumbnail {width:78px;height:52px;border-radius:30px;background:var(--scene) center 18%/auto 386%;box-shadow:inset 0 0 0 1px #fff2}
+#location .thumbnail {width:78px;height:52px;border-radius:30px;background-image:var(--scene);background-position:center 18%;background-size:auto 386%;box-shadow:inset 0 0 0 1px #fff2}
 :root[data-room=vegas] #location .thumbnail {background-position:51.6% 18%}
 #location strong,#location small {display:block}
 #location strong {font-size:15px;margin-top:3px;font-weight:600}

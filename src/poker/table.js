@@ -7,7 +7,7 @@ export const BB = 20
 export const STREETS = ['Pre-flop', 'Flop', 'Turn', 'River']
 
 const newSeat = stack => ({
-  stack, folded: !stack, hole: [], round: 0, paid: 0, actedAt: null, action: ''
+  stack, folded: !stack, hole: [], round: 0, paid: 0, allInAmount: 0, actedAt: null, action: ''
 })
 
 export class Table {
@@ -82,6 +82,8 @@ export class Table {
     s.round += cost
     s.paid += cost
     s.action = s.stack ? label : 'All-in'
+    // Keep the size of the final push visible even after the street changes.
+    if (!s.stack) s.allInAmount = cost
   }
 
   #pass(after) {

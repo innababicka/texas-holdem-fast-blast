@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Table } from '../src/poker/table.js'
 import { Match, LIMIT, TURN, TIMINGS } from '../src/poker/match.js'
-import { demoFree, demoWager, labels, preset, target, wagerView } from '../src/view/betting.js'
+import { allInLabel, demoFree, demoWager, labels, preset, target, wagerLabel, wagerView } from '../src/view/betting.js'
 import { copy } from '../src/view/languages.js'
 
 test('All three languages cover the same actions, practice examples, rules and rankings', () => {
@@ -74,6 +74,62 @@ test('Free practice matches a checked flop with three players and 60 in the pot'
   table.advance()
   assert.equal(table.actor,0)
   assert.deepEqual(wagerView(table),demoFree)
+})
+
+test('Flop all-in keeps the same 980 label through the runout after a 20 pre-flop call', () => {
+  const table = new Table({button:2})
+  table.deal()
+  for (const type of ['fold','call','check']) table.act({type})
+  table.advance()
+  const view = wagerView(table)
+  const to = preset(view,'max',view.min)
+  assert.equal(wagerLabel(view,view.min),'Bet 20')
+  assert.equal(wagerLabel(view,to),'All-in 980')
+  assert.equal(table.pot,40)
+  table.act({type:'raise',to})
+  const hero = table.seats[0]
+  assert.equal(hero.stack,0)
+  assert.equal(hero.paid,1000)
+  assert.equal(table.pot,1020)
+  assert.equal(allInLabel(hero.allInAmount),wagerLabel(view,to))
+  table.act({type:'call'})
+  for (const street of [2,3]) {
+    table.advance()
+    assert.equal(table.street,street)
+    assert.equal(hero.round,0)
+    assert.equal(allInLabel(hero.allInAmount),'All-in 980')
+    assert.equal(table.pot,2000)
+  }
+})
+
+test('All-in raises and calls count only the chips added after posting a blind', () => {
+  const table = new Table({button:2})
+  table.deal()
+  table.act({type:'fold'})
+  const view = wagerView(table)
+  const to = preset(view,'max',view.min)
+  assert.equal(to,1000)
+  assert.equal(wagerLabel(view,40),'Raise to 40')
+  assert.equal(wagerLabel(view,to),'All-in 990')
+  table.act({type:'raise',to})
+  assert.equal(allInLabel(table.seats[0].allInAmount),wagerLabel(view,to))
+  table.act({type:'call'})
+  assert.equal(table.seats[1].allInAmount,980)
+  assert.equal(table.pot,2000)
+  while (!table.result) table.advance()
+  table.deal()
+  assert.ok(table.seats.every(s => s.allInAmount === 0))
+})
+
+test('Short blinds and forced all-ins record the exact stack committed by each player', () => {
+  const short = new Table({button:2,stacks:[7,15,2978]})
+  short.deal()
+  assert.deepEqual(short.seats.map(s => s.allInAmount),[7,15,0])
+  const forced = new Table({button:0,stacks:[150,725,2125]})
+  forced.expired = true
+  forced.deal()
+  assert.deepEqual(forced.seats.map(s => s.allInAmount),[150,725,2125])
+  assert.equal(forced.pot,3000)
 })
 
 test('Wager edits do not restart either clock or submit an unconfirmed raise', () => {
@@ -163,4 +219,8 @@ test('Labels distinguish a free check, an opening bet and an all-in call', () =>
   assert.equal(short.canRaise,false)
   assert.equal(labels(short,'en').call[0],'All-in 65')
   assert.equal(labels(short,'uk').raise[1],'Недоступно')
+  table.act({type:'call'})
+  assert.equal(table.seats[0].paid,85)
+  for (const lang of ['cs','uk','en'])
+    assert.equal(allInLabel(table.seats[0].allInAmount),labels(short,lang).call[0])
 })

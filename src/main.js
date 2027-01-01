@@ -12,7 +12,7 @@ import { copy } from './view/languages.js'
 import { languagePicker } from './view/language-picker.js'
 import { durationPicker } from './view/duration.js'
 import { buttonMotion } from './view/motion.js'
-import { bettingControls, wagerView } from './view/betting.js'
+import { allInLabel, bettingControls, wagerView } from './view/betting.js'
 import { icon } from './view/icons.js'
 import claude from '../assets/marks/claudecode.svg'
 import codex from '../assets/marks/codex.svg'
@@ -131,6 +131,8 @@ function setup() {
     $('choices').append(button)
   })
   choose(selected)
+  // The lobby thumbnail loads Vegas. Warm Como too, including in the standalone file.
+  root.style.setProperty('--como', 'url("' + $('como-photo').src + '")')
   for (const btn of document.querySelectorAll('[data-view]')) btn.onclick = () => setRoom(btn.dataset.view)
   $('location').onclick = () => {
     screen('preview')
@@ -258,7 +260,7 @@ function showHand(chips) {
   const current = match.waiting ? t.legal() : null
   const words = text()
   const context = current ?
-    (current.call ? words.match + (current.call === hero.stack ? 'All-in ' : 'Call ') + format(current.call) + '.' :
+    (current.call ? words.match + (current.call === hero.stack ? allInLabel(current.call) : 'Call ' + format(current.call)) + '.' :
       words.check) + (current.canRaise ? ' ' + words.size : '') :
     (hero.folded ? words.folded : words.wait)
   $('peek').lang = lang
@@ -355,7 +357,7 @@ function actionText(t, s, i) {
   if (t.actor === i && match.phase === 'think') return i ? words.thinking : text().turn
   if (match.pools.refunds[i]) return words.returned + ' ' + format(match.pools.refunds[i])
   if (s.action === 'Check') return 'Check'
-  if (!s.stack) return 'All-in ' + format(s.paid)
+  if (!s.stack) return allInLabel(s.allInAmount)
   const label = { 'Small blind':'SB', 'Big blind':'BB' }[s.action] ?? s.action
   return s.round ? label + ' ' + format(s.round) : label
 }

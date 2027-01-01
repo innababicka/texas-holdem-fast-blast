@@ -27,12 +27,20 @@ export function preset(view, key, current) {
   return target(view, to)
 }
 
+export const allInLabel = amount => 'All-in ' + format(amount)
+
+export function wagerLabel(view, total) {
+  // The slider sets a street total. All-in always names the chips still in hand.
+  if (total === view.max) return allInLabel(view.stack)
+  return (view.bet ? 'Raise to ' : 'Bet ') + format(total)
+}
+
 export function labels(v, lang) {
   const text = copy[lang].bet
   const all = v.call > 0 && v.call === v.stack
   return {
     fold:['Fold',text.fold],
-    call:v.call ? [(all ? 'All-in ' : 'Call ') + format(v.call), all ? text.all : text.call] :
+    call:v.call ? [all ? allInLabel(v.call) : 'Call ' + format(v.call), all ? text.all : text.call] :
       ['Check',text.check],
     raise:[v.bet ? 'Raise' : 'Bet',!v.canRaise ? text.unavailable : v.bet ? text.raise : text.bet]
   }
@@ -77,7 +85,7 @@ export function bettingControls(host, { prefix='', submit, language, onToggle })
     slider.value = total
     const text = copy[language()].bet
     confirm.disabled = !valid
-    confirm.textContent = (total === view.max ? 'All-in ' : view.bet ? 'Raise to ' : 'Bet ') + format(total)
+    confirm.textContent = wagerLabel(view,total)
     const cost = total - view.paid
     host.querySelector('.wager-cost').textContent = valid ?
       text.cost(format(view.paid),format(cost),format(total)) : text.range(format(view.min),format(view.max))
