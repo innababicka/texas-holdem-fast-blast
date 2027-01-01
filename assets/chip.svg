@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="edge">
+      <stop stop-color="#141417"/>
+      <stop offset=".18" stop-color="#464347"/>
+      <stop offset=".45" stop-color="#19191d"/>
+      <stop offset=".8" stop-color="#07070a"/>
+      <stop offset="1" stop-color="#373539"/>
+    </linearGradient>
+    <linearGradient id="ceramic" x2=".7" y2="1">
+      <stop stop-color="#151519"/>
+      <stop offset=".3" stop-color="#38373a"/>
+      <stop offset=".68" stop-color="#151519"/>
+      <stop offset="1" stop-color="#09090c"/>
+    </linearGradient>
+    <linearGradient id="metal">
+      <stop stop-color="#8f9196"/>
+      <stop offset=".35" stop-color="#f9fafb"/>
+      <stop offset=".65" stop-color="#d3d5d9"/>
+      <stop offset="1" stop-color="#96989d"/>
+    </linearGradient>
+    <path id="insert" d="M-6 21H6V30.41A31 31 0 0 1-6 30.41Z"/>
+  </defs>
+  <path d="M1 28H63V36A31 23.56 0 0 1 1 36Z" fill="url(#edge)" stroke="#686466"/>
+  <g fill="url(#metal)">
+    <path d="M18.8 48.5V57.3Q24 59.4 30.47 59.52V51Z"/>
+    <path d="M60.05 37.5V46Q62.8 42 62.94 37.2V28Z"/>
+  </g>
+  <g transform="translate(32 28) scale(1 .76) rotate(14)">
+    <circle r="31" fill="url(#ceramic)" stroke="#969194" stroke-width="1.2"/>
+    <g fill="url(#metal)">
+      <use href="#insert"/>
+      <use href="#insert" transform="rotate(90)"/>
+      <use href="#insert" transform="rotate(180)"/>
+      <use href="#insert" transform="rotate(270)"/>
+    </g>
+    <circle r="19.6" fill="#1e1d21" stroke="url(#metal)" stroke-width="1.75"/>
+    <path fill="url(#metal)" d="M0-12C-2-8.5-10.5-4-10.5 2A5.5 5.5 0 0 0-1.5 6Q-2 9-5 11H5Q2 9 1.5 6A5.5 5.5 0 0 0 10.5 2C10.5-4 2-8.5 0-12Z"/>
+  </g>
+</svg>

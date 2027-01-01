@@ -1,0 +1,3 @@
+The supplied credits video (credits.mp4) and its original soundtrack are
+excluded from the project's MIT license. Rights remain with their owners.
+This applies to copies embedded in the browser bundle and standalone HTML.

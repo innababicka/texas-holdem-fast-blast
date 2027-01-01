@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 46">
+  <defs>
+    <linearGradient id="pearl" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fafafa"/>
+      <stop offset=".38" stop-color="#d5d5d7"/>
+      <stop offset=".6" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#afafb3"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#pearl)">
+    <path d="M17 9Q18 5 19 9C21 19 24 22 33 24Q37 25 33 26C24 28 21 31 19 42Q18 46 17 42C15 31 12 28 3 26Q-1 25 3 24C12 22 15 19 17 9Z"/>
+    <path d="M34 2Q34.5 0 35 2C36.2 7.5 37.5 8.8 43 10Q45 10.5 43 11C37.5 12.2 36.2 13.5 35 19Q34.5 21 34 19C32.8 13.5 31.5 12.2 26 11Q24 10.5 26 10C31.5 8.8 32.8 7.5 34 2Z"/>
+    <path d="M37.5 30C38.5 35 39.5 36 44.5 37C39.5 38 38.5 39 37.5 44C36.5 39 35.5 38 30.5 37C35.5 36 36.5 35 37.5 30Z"/>
+  </g>
+</svg>

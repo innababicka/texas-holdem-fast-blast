@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1670" height="942" viewBox="0 0 1670 942">
+  <g fill="#bcbec2">
+    <!-- A material layer over the four stacks and two loose chips only. -->
+    <path d="M1260 197 Q1370 183 1490 197 V304 Q1620 293 1652 311 L1648 607
+             L1628 616 V675 L1550 691 V698 L1348 703 L1442 359 Q1448 336 1427 331 L1260 290 Z"/>
+    <path d="M1349 712 C1370 665 1586 668 1601 726 V764 Q1588 812 1353 801 Z"/>
+    <path d="M1178 778 C1178 691 1464 682 1465 770 V810 Q1442 873 1200 846 L1178 823 Z"/>
+  </g>
+</svg>

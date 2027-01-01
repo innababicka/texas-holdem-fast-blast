@@ -1,0 +1,17 @@
+.DS_Store
+._*
+node_modules/
+output/
+.playwright-cli/
+.codex/
+.idea/
+.vscode/
+coverage/
+*.dat
+.env*
+.npmrc
+*.key
+*.pem
+*.log
+*.zip
+/*.mp4

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-screen="lobby" data-room="vegas">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a0d">
+  <meta name="description" content="A private table for three. Play 2, 4 or 6 minutes of no-limit Texas Hold’em against two local opponents, then go all-in. Virtual chips only.">
+  <title>Fast Blast · AI Club</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="assets/chip.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <div id="cover" aria-hidden="true"></div>
+  <div id="room" aria-hidden="true"><div class="panorama"></div><div class="felt"></div></div>
+  <header>
+    <div class="wordmark"><img src="assets/ai-club.svg" alt="">AI Club</div>
+    <div id="language-picker" class="language-picker"></div>
+    <div id="clock" hidden>
+      <span class="time"><i data-icon="timer"></i><b id="time">02:00</b></span>
+      <span id="level"></span>
+    </div>
+    <div class="tools">
+      <button id="sound" class="glass icon-button" aria-label="Mute sounds" title="Mute sounds"><i data-icon="volume"></i></button>
+      <button id="rules" class="glass" aria-label="How to play"><i data-icon="book"></i><span>How to play</span></button>
+      <button id="pause" class="glass icon-button" aria-label="Pause game" title="Pause game" hidden><i data-icon="pause"></i></button>
+    </div>
+  </header>
+  <main id="lobby">
+    <div class="intro">
+      <p class="eyebrow">No-Limit Texas Hold’em</p>
+      <h1>Fast <em>Blast</em></h1>
+      <div class="stats">
+        <span><i data-icon="users"></i><span id="players-label">3 players</span><span class="stat-count" aria-hidden="true">3</span></span>
+        <div id="duration" role="radiogroup" aria-label="Game length"></div>
+        <span><i data-icon="chips"></i><span id="chips-label">1,000 chips</span><span class="stat-count" aria-hidden="true">1 000</span></span>
+      </div>
+      <div class="chooser-label" id="pick-label">Play as</div>
+      <div class="choices" role="group" aria-labelledby="pick-label" id="choices"></div>
+      <button class="primary" id="play"><span>Start game</span></button>
+      <button id="location" class="glass" aria-controls="preview">
+        <span class="thumbnail" aria-hidden="true"></span>
+        <span><small>Table view</small><strong id="location-name">Las Vegas</strong></span>
+      </button>
+    </div>
+  </main>
+
+  <section id="preview" hidden aria-label="Choose your table view">
+    <div class="view-panel glass">
+      <button id="back" class="icon-button" aria-label="Close"><i data-icon="close"></i></button>
+      <div class="views" role="group" aria-label="Table view">
+        <button data-view="vegas"><i data-icon="moon"></i>Las Vegas</button>
+        <button data-view="como"><i data-icon="sun"></i>Lake Como</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="game" aria-label="Poker table" hidden>
+    <div id="stage" aria-hidden="true"></div>
+    <div id="seats"></div><span id="hand-hint"></span>
+    <div id="pot"><span id="pot-label"></span><strong id="pot-amount"></strong><small id="side"></small></div>
+    <div class="sr" id="visible-cards" aria-live="polite"></div>
+    <div id="info"><span id="hand-no"></span><span id="blinds">Blinds 10 / 20</span></div>
+    <div id="action-area">
+      <div id="message" aria-live="polite"></div>
+    </div>
+    <button id="chip-bet" hidden></button>
+    <button id="hand-peek" hidden></button>
+    <div id="play-actions" hidden></div>
+    <div id="result" hidden aria-live="polite"></div>
+  </section>
+
+  <section id="credits" lang="en" hidden>
+    <video id="credits-video" preload="auto" playsinline disablepictureinpicture aria-label="Closing credits"></video>
+    <button id="play-credits" class="glass" hidden>Play video</button>
+    <div class="again" id="restart" hidden>
+      <button class="primary" id="again">Play Again</button>
+    </div>
+  </section>
+  <dialog id="peek" aria-labelledby="peek-title">
+    <div class="peek-head">
+      <h2 id="peek-title"></h2>
+      <div id="peek-language" class="language-picker"></div>
+    </div>
+    <div id="peek-pair"></div>
+    <p id="peek-info"></p>
+    <button id="peek-close" class="primary" autofocus></button>
+  </dialog>
+  <dialog id="modal" aria-labelledby="modal-heading">
+    <div class="modal-top">
+      <h2 id="modal-heading">How to play</h2>
+      <div id="language" role="group">
+        <button type="button" lang="cs">Čeština</button>
+        <button type="button" lang="uk">Українська</button>
+        <button type="button" lang="en">English</button>
+      </div>
+      <button id="close" class="icon-button" aria-label="Close" autofocus><i data-icon="close"></i></button>
+    </div>
+    <label id="hint-setting" hidden>
+      <span><strong id="hints-label"></strong><small id="hints-detail"></small></span>
+      <input id="hints" type="checkbox" role="switch" checked autocomplete="off"
+        aria-labelledby="hints-label" aria-describedby="hints-detail">
+    </label>
+    <div id="guide-tabs" role="tablist" aria-labelledby="modal-heading">
+      <button role="tab" id="controls-label" aria-controls="practice"></button>
+      <button role="tab" id="ranking-label" aria-controls="rankings"></button>
+      <button role="tab" id="poker-label" aria-controls="poker-text"></button>
+    </div>
+    <div id="guide">
+      <div id="practice" role="tabpanel" aria-labelledby="controls-label">
+        <div id="instructions">
+          <p id="how-controls"></p>
+          <p id="turn-note"></p>
+        </div>
+        <div id="example">
+          <h3 id="example-title"></h3>
+          <p id="example-note"></p>
+          <div id="example-amounts" role="group" aria-labelledby="example-title">
+            <button id="demo-facing" aria-pressed="true"></button>
+            <button id="demo-free" aria-pressed="false"></button>
+          </div>
+          <div id="demo"></div>
+          <div id="example-result" role="status"></div>
+        </div>
+      </div>
+      <div id="rankings" role="tabpanel" aria-labelledby="ranking-label" tabindex="0" hidden>
+        <div id="suit-key"></div>
+        <p id="ranking-intro"></p>
+        <ol id="hands"></ol>
+        <p id="tie-break"></p>
+      </div>
+      <div id="poker-text" role="tabpanel" aria-labelledby="poker-label" tabindex="0" hidden></div>
+    </div>
+    <div class="modal-actions">
+      <div id="timing-note"></div>
+      <button class="primary" id="resume"></button>
+      <button class="glass" id="start-over" hidden></button>
+      <button id="leave" hidden></button>
+    </div>
+  </dialog>
+  <noscript>Enable JavaScript to play Fast Blast.</noscript>
+</body>
+</html>

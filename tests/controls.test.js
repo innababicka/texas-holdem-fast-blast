@@ -1,0 +1,166 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Table } from '../src/poker/table.js'
+import { Match, LIMIT, TURN, TIMINGS } from '../src/poker/match.js'
+import { demoFree, demoWager, labels, preset, target, wagerView } from '../src/view/betting.js'
+import { copy } from '../src/view/languages.js'
+
+test('All three languages cover the same actions, practice examples, rules and rankings', () => {
+  assert.deepEqual(Object.keys(copy).sort(),['cs','en','uk'])
+  for (const [lang, words] of Object.entries(copy)) {
+    for (const section of Object.keys(copy.en)) {
+      assert.deepEqual(Object.keys(words[section]).sort(), Object.keys(copy.en[section]).sort())
+    }
+    assert.equal(words.guide.ranks.length,10)
+    for (const timing of TIMINGS) {
+      const { minutes,turnSeconds } = timing
+      const rules = words.guide.rules(timing)
+      assert.equal(rules.length,8)
+      assert.ok(words.guide.start(minutes).includes(String(minutes)))
+      assert.ok(words.guide.time(timing).includes(minutes + ' ' + words.menu.minute))
+      assert.ok(words.guide.time(timing).includes(String(turnSeconds)))
+      assert.ok(words.menu.perTurn(turnSeconds).includes(String(turnSeconds)))
+      assert.ok(rules[4].includes(String(turnSeconds)))
+      assert.ok(rules[6].includes(String(minutes)))
+      for (const word of ['Fold','Call','Check','Bet','Raise','All-in'])
+        assert.ok(rules.join(' ').includes(word))
+    }
+    assert.equal(labels(demoWager,lang).fold[0],'Fold')
+    assert.equal(labels(demoWager,lang).call[0],'Call 10')
+    assert.equal(labels(demoFree,lang).call[0],'Check')
+    assert.equal(labels(demoFree,lang).raise[0],'Bet')
+    assert.ok(words.guide.raise(90,10,910).includes('80'))
+    assert.ok(words.guide.bet(30,950).includes('950'))
+  }
+})
+
+test('A 2, 4 or 6 minute clock gives the human 15, 20 or 25 seconds without delaying bots', () => {
+  const expected = [[2,15], [4,20], [6,25]]
+  assert.deepEqual(TIMINGS.map(t => [t.minutes,t.turnSeconds]), expected)
+  for (const [i, [minutes,seconds]] of expected.entries()) {
+    const m = new Match([null,null,null],new Table({button:0}))
+    const start = 953
+    const end = start + minutes * 60000
+    m.start(start, TIMINGS[i])
+    assert.equal(m.end, end)
+    m.tick(m.until)
+    assert.equal(m.turnLeft(m.since),seconds * 1000)
+    m.tick(m.until - 1)
+    assert.ok(m.waiting)
+    m.tick(m.until)
+    assert.ok(m.table.seats[0].folded)
+    m.tick(end - 500)
+    assert.equal(m.turnLeft(end - 500),500)
+    assert.equal(m.table.expired,false)
+    m.tick(end)
+    assert.equal(m.phase,'buzzer')
+    assert.equal(m.timeLeft(end),0)
+    assert.equal(m.table.actor,null)
+    while (m.table.number === 1) m.tick(m.until)
+    assert.equal(m.table.forced,true)
+
+    const bot = { begin() {} }
+    const ai = new Match([bot,null,null],new Table({button:0}),() => .5)
+    ai.start(start,TIMINGS[i])
+    ai.tick(ai.until)
+    assert.equal(ai.until-ai.since,2025)
+  }
+})
+
+test('Free practice matches a checked flop with three players and 60 in the pot', () => {
+  const table = new Table({button:2})
+  table.deal()
+  for (const type of ['call','call','check']) table.act({type})
+  table.advance()
+  assert.equal(table.actor,0)
+  assert.deepEqual(wagerView(table),demoFree)
+})
+
+test('Wager edits do not restart either clock or submit an unconfirmed raise', () => {
+  const m = new Match([null,null,null],new Table({button:0}))
+  m.start(0)
+  assert.equal(m.turnLeft(0),0)
+  m.tick(m.until)
+  const start = m.since
+  assert.equal(m.turnLeft(start),TURN)
+  for (const lang of ['cs','uk','en']) {
+    const view = wagerView(m.table)
+    labels(view,lang)
+    preset(view,'max',view.min)
+    assert.equal(m.turnLeft(start+4000),TURN-4000)
+    assert.equal(m.timeLeft(start+4000),LIMIT-start-4000)
+    assert.equal(m.table.seats[0].stack,1000)
+  }
+  m.tick(m.until)
+  assert.ok(m.table.seats[0].folded)
+  assert.equal(m.table.seats[0].stack,1000)
+  assert.equal(m.turnLeft(m.since),0)
+})
+
+test('The game deadline can leave less than a full turn and supersedes the usual timeout', () => {
+  const m = new Match([null,null,null],new Table({button:0}))
+  m.start(0)
+  m.tick(LIMIT-6000)
+  assert.equal(m.turnLeft(m.since),6000)
+  assert.equal(m.turnLeft(LIMIT-50),50)
+  m.tick(LIMIT)
+  assert.equal(m.turnLeft(LIMIT),0)
+  assert.equal(m.phase,'buzzer')
+  assert.equal(m.table.seats[0].folded,false)
+  assert.equal(m.table.seats[0].stack,980)
+})
+
+test('Practice mirrors the small blind facing 20 and accounts for the 10 already posted', () => {
+  const table = new Table({button:2})
+  table.deal()
+  table.act({type:'fold'})
+  assert.equal(table.actor,0)
+  const view = wagerView(table)
+  assert.deepEqual(view, demoWager)
+  assert.equal(labels(view,'uk').call[0],'Call 10')
+  assert.equal(preset(view,'half',40),40)
+  assert.equal(preset(view,'pot',40),60)
+  const total = preset(view,'add50',preset(view,'add10',40))
+  assert.equal(total,100)
+  assert.equal(table.pot,30)
+  assert.equal(table.seats[0].stack,990)
+  table.act({type:'raise',to:total})
+  assert.equal(table.seats[0].stack,900)
+  assert.equal(table.pot,120)
+})
+
+test('Sizing stays within legal bounds and handles a short all-in without moving chips', () => {
+  assert.equal(target(demoWager,0),40)
+  assert.equal(target(demoWager,67.9),68)
+  assert.equal(preset(demoWager,'add50',985),1000)
+  assert.equal(preset(demoWager,'min',1000),40)
+  const table = new Table({button:0, stacks:[33,967,2000]})
+  table.deal()
+  const view = wagerView(table)
+  assert.ok(view.canRaise)
+  assert.equal(view.min,view.max)
+  for (const key of ['min','max','half','pot','add10','add50']) {
+    assert.equal(preset(view,key,view.min),33)
+  }
+  assert.equal(table.seats[0].stack,33)
+  assert.equal(table.actor,0)
+})
+
+test('Labels distinguish a free check, an opening bet and an all-in call', () => {
+  const table = new Table({button:2,stacks:[85,1000,1915]})
+  table.deal()
+  table.act({type:'call'})
+  table.act({type:'call'})
+  table.act({type:'check'})
+  table.advance()
+  const free = labels(wagerView(table),'uk')
+  assert.equal(free.call[0],'Check')
+  assert.equal(free.raise[0],'Bet')
+  table.act({type:'check'})
+  table.act({type:'raise',to:200})
+  table.act({type:'fold'})
+  const short = wagerView(table)
+  assert.equal(short.canRaise,false)
+  assert.equal(labels(short,'en').call[0],'All-in 65')
+  assert.equal(labels(short,'uk').raise[1],'Недоступно')
+})
